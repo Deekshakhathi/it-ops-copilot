@@ -1,10 +1,12 @@
 import requests
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from datetime import datetime
 from html import escape
 
 from components.chat_panel import render_chat_panel
+from analytics_page import render_analytics_page
 
 # ── Config ──────────────────────────────────────────────────────────────────
 API_BASE = "http://localhost:8000/api/tickets"
@@ -42,9 +44,14 @@ NAV_LABELS = {
     "🎫 All Tickets":   "☰\u2003All Tickets",
     "➕ New Ticket":    "✚\u2003New Ticket",
     "✏️ Update Ticket": "✎\u2003Update Ticket",
+    "📈 AI Analytics": "✧\u2003AI Analytics",
 }
 
 BLUES = ["#0C66E4", "#1D7AFC", "#388BFF", "#579DFF", "#85B8FF", "#09326C", "#0055CC"]
+
+# How many items to show at a time before the "Show more" button
+PAGE_SIZE   = 10   # All Tickets list
+RECENT_STEP = 8    # Dashboard "Recent incidents"
 
 # ── Page setup ───────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -452,9 +459,290 @@ div[data-baseweb="select"] {
     .st-key-app_topbar [data-testid="stButton"] > button { padding:0.45rem 0.55rem !important; font-size:0.82rem; }
     .st-key-agent_chat_drawer { right:0 !important; width:min(100vw, 420px) !important; top:4.1rem !important; max-height:calc(100dvh - 4.1rem) !important; border-radius:16px 0 0 0 !important; }
 }
+            
+/* ── Priority × Status Matrix ── */
 
+.mx-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 0.85rem 0 1.25rem;
+    background: #FFFFFF;
+    border: 1px solid #DCE4EF;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(23, 43, 77, 0.055);
+}
+
+.mx-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-family: inherit;
+}
+
+.mx-table thead th {
+    padding: 17px 20px;
+    background: #F7F9FC;
+    color: #526581;
+    font-size: 0.82rem;
+    font-weight: 650;
+    text-align: center;
+    border-bottom: 1px solid #DCE4EF;
+    white-space: nowrap;
+}
+
+.mx-table thead th:first-child {
+    width: 21%;
+    text-align: left;
+    padding-left: 24px;
+}
+
+.mx-table thead th:last-child {
+    border-top-right-radius: 16px;
+}
+
+.mx-table tbody td {
+    height: 59px;
+    padding: 12px 20px;
+    text-align: center;
+    border-bottom: 1px solid #E8EDF5;
+    border-right: 1px solid rgba(220, 228, 239, 0.75);
+    font-size: 0.94rem;
+    transition: filter 0.15s ease;
+}
+
+.mx-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.mx-table tbody td:last-child {
+    border-right: none;
+}
+
+.mx-table tbody tr:hover td {
+    filter: brightness(0.975);
+}
+
+.mx-table .mx-key {
+    text-align: left;
+    padding-left: 24px;
+    background: #FFFFFF;
+}
+
+.mx-priority {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    min-width: 72px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+}
+
+.mx-table .mx-cell {
+    font-variant-numeric: tabular-nums;
+}
+
+.mx-value {
+    display: inline-block;
+    min-width: 18px;
+}
+
+@media (max-width: 640px) {
+    .mx-wrap {
+        border-radius: 12px;
+    }
+
+    .mx-table thead th,
+    .mx-table tbody td {
+        padding: 12px;
+    }
+
+    .mx-table thead th:first-child,
+    .mx-table .mx-key {
+        padding-left: 14px;
+    }
+}
+
+/* ── Dropdown arrows: make indicators clearly visible ── */
+[data-testid="stSelectbox"] [data-baseweb="select"] svg,
+[data-testid="stMultiSelect"] [data-baseweb="select"] svg {
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: block !important;
+    color: #44546F !important;
+    fill: #44546F !important;
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] svg *,
+[data-testid="stMultiSelect"] [data-baseweb="select"] svg * {
+    fill: #44546F !important;
+}
+
+/* Keep dropdown indicators visible when hovering or focusing */
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+    cursor: pointer;
+}
+
+/* ── Search input: restore visible text cursor ── */
+.stTextInput input {
+    caret-color: #0C66E4 !important;
+    color: #172B4D !important;
+    cursor: text !important;
+    pointer-events: auto !important;
+}
+
+/* Make the search field's focus state obvious */
+.stTextInput input:focus {
+    outline: none !important;
+    border-color: #388BFF !important;
+    box-shadow: 0 0 0 3px rgba(56, 139, 255, 0.22) !important;
+}
+
+/* ── Text cursor (caret): visible in every text field, incl. text areas & chat ── */
+.stApp input,
+.stApp textarea,
+.stApp [data-baseweb="input"] input,
+.stApp [data-baseweb="textarea"] textarea,
+.stApp [data-testid="stChatInput"] textarea,
+.stApp .stTextArea textarea,
+.stApp .stNumberInput input {
+    caret-color: #0C66E4 !important;
+}
+.stApp .stTextArea textarea { cursor: text !important; color: #172B4D !important; }
+/* Dropdown search boxes keep a hidden caret (they are click-to-pick, not free text) */
+.stApp [data-baseweb="select"] input { caret-color: transparent !important; }
+
+/* ── Hidden holder for the small dropdown-toggle fix script ── */
+.st-key-ui_patch {
+    position: absolute !important;
+    width: 0 !important; height: 0 !important;
+    margin: 0 !important; padding: 0 !important;
+    overflow: hidden !important;
+}
+/* ── Chat drawer close button: always white with a dark icon ── */
+html body .stApp .st-key-agent_chat_header button,
+html body .stApp .st-key-agent_chat_header [data-testid="stButton"] > button,
+html body .stApp .st-key-agent_chat_header [data-testid^="stBaseButton"] {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid #C7D7EE !important;
+    color: #243B5A !important;
+    opacity: 1 !important;
+}
+html body .stApp .st-key-agent_chat_header button:hover,
+html body .stApp .st-key-agent_chat_header button:focus,
+html body .stApp .st-key-agent_chat_header button:focus-visible,
+html body .stApp .st-key-agent_chat_header button:active {
+    background: #E5EFFF !important;
+    background-color: #E5EFFF !important;
+    border-color: #8FB4EE !important;
+    color: #243B5A !important;
+    outline: none !important;
+}
+html body .stApp .st-key-agent_chat_header button *,
+html body .stApp .st-key-agent_chat_header button svg,
+html body .stApp .st-key-agent_chat_header button svg * {
+    color: #243B5A !important;
+    fill: #243B5A !important;
+    opacity: 1 !important;
+}           
 </style>
 """, unsafe_allow_html=True)
+
+
+# ── Dropdown toggle fix ──────────────────────────────────────────────────────
+# Clicking an already-open dropdown used to close it and immediately re-open it
+# (flicker). This installs one capture-phase listener on the page that turns that
+# second click into a clean "close". It is injected into the parent page so it
+# survives Streamlit reruns, and only installs once.
+with st.container(key="ui_patch"):
+    components.html(
+        """
+        <script>
+        (function () {
+            var p = window.parent;
+            if (!p || p.__itopsSelectFix3) return;
+            p.__itopsSelectFix3 = true;
+
+            var fix = function () {
+                var SEL = '[data-baseweb="select"]';
+                var openedBy = null;
+                var lastHandled = 0;
+
+                function listboxOpen() {
+                    var lb = document.querySelector(
+                        '[data-baseweb="popover"] [role="listbox"], ul[role="listbox"]');
+                    return !!(lb && lb.getClientRects().length);
+                }
+                function ariaOpen(control) {
+                    return control.getAttribute('aria-expanded') === 'true' ||
+                           !!control.querySelector('[aria-expanded="true"]');
+                }
+                function closeDropdown(control) {
+                    var input = control.querySelector('input');
+                    if (input) {
+                        input.focus();
+                        input.dispatchEvent(new KeyboardEvent('keydown', {
+                            key: 'Escape', code: 'Escape', keyCode: 27, which: 27,
+                            bubbles: true, cancelable: true
+                        }));
+                    }
+                    // Fallback: behave like a click outside the dropdown
+                    setTimeout(function () {
+                        if (!listboxOpen()) return;
+                        ['mousedown', 'mouseup', 'click'].forEach(function (n) {
+                            document.body.dispatchEvent(new MouseEvent(n, {
+                                bubbles: true, cancelable: true, view: window
+                            }));
+                        });
+                        if (document.activeElement && document.activeElement.blur) {
+                            document.activeElement.blur();
+                        }
+                    }, 80);
+                }
+
+                document.addEventListener('mousedown', function (e) {
+                    if (e.button !== 0) return;
+                    var t = e.target;
+                    var control = t && t.closest ? t.closest(SEL) : null;
+                    if (!control) return;
+                    var open = listboxOpen() && (
+                        control.contains(document.activeElement) ||
+                        ariaOpen(control) ||
+                        openedBy === control
+                    );
+                    if (open) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        lastHandled = Date.now();
+                        openedBy = null;
+                        closeDropdown(control);
+                    } else {
+                        openedBy = control;   // this click is about to open it
+                    }
+                }, true);
+
+                // Swallow the click that follows, so it can't re-open the dropdown
+                document.addEventListener('click', function (e) {
+                    if (Date.now() - lastHandled > 600) return;
+                    var t = e.target;
+                    if (t && t.closest && t.closest(SEL)) e.stopPropagation();
+                }, true);
+            };
+
+            var s = p.document.createElement('script');
+            s.textContent = '(' + fix.toString() + ')();';
+            p.document.head.appendChild(s);
+        })();
+        </script>
+        """,
+        height=0,
+    )
 
 
 # ── API helpers ──────────────────────────────────────────────────────────────
@@ -529,6 +817,46 @@ def page_header(title: str, subtitle: str):
     st.markdown("---")
 
 
+def paginate(key: str, total: int, step: int, sig=None) -> int:
+    """How many items to show right now. Resets to `step` when `sig` (e.g. the filters) changes."""
+    if sig is not None and st.session_state.get(f"{key}_sig") != sig:
+        st.session_state[f"{key}_sig"] = sig
+        st.session_state[f"{key}_limit"] = step
+    limit = st.session_state.setdefault(f"{key}_limit", step)
+    return max(0, min(limit, total))
+
+
+def _set_limit(key: str, value: int):
+    st.session_state[f"{key}_limit"] = value
+
+
+def more_controls(key: str, shown: int, total: int, step: int):
+    """'Showing X of Y' + Show more / Show less buttons. Renders nothing for short lists."""
+    if total <= step:
+        return
+    st.markdown(
+        f'<div class="ticket-meta" style="text-align:center;margin:0.2rem 0 0.5rem">'
+        f'Showing {shown} of {total}</div>',
+        unsafe_allow_html=True,
+    )
+    can_more = shown < total
+    can_less = shown > step
+    if can_more and can_less:
+        _, c1, c2, _ = st.columns([2, 1.3, 1.3, 2])
+        c1.button("Show more", key=f"{key}_more", on_click=_set_limit,
+                  args=(key, shown + step), use_container_width=True)
+        c2.button("Show less", key=f"{key}_less", on_click=_set_limit,
+                  args=(key, step), use_container_width=True)
+    elif can_more:
+        _, c, _ = st.columns([3, 2, 3])
+        c.button("Show more", key=f"{key}_more", on_click=_set_limit,
+                 args=(key, shown + step), use_container_width=True)
+    elif can_less:
+        _, c, _ = st.columns([3, 2, 3])
+        c.button("Show less", key=f"{key}_less", on_click=_set_limit,
+                 args=(key, step), use_container_width=True)
+
+
 def bar_panel(title: str, counts: pd.DataFrame, label_col: str, color_for):
     top = max(int(counts["Count"].max()), 1)
     rows = ""
@@ -547,18 +875,83 @@ def bar_panel(title: str, counts: pd.DataFrame, label_col: str, color_for):
 
 def matrix_table(m: pd.DataFrame):
     peak = max(int(m.values.max()), 1)
-    head = "<th></th>" + "".join(f"<th style='text-align:center'>{c}</th>" for c in m.columns)
+
+    head = (
+        "<th class='mx-corner'>Priority</th>"
+        + "".join(
+            f"<th class='mx-heading'>{escape(str(c))}</th>"
+            for c in m.columns
+        )
+    )
+
+    priority_styles = {
+        "Low": ("#64748B", "#F1F5F9"),
+        "Medium": ("#2563EB", "#EFF6FF"),
+        "High": ("#D97706", "#FFFBEB"),
+        "Critical": ("#DC2626", "#FEF2F2"),
+    }
+
     body = ""
+
     for idx, row in m.iterrows():
+        priority = str(idx)
+        badge_color, badge_bg = priority_styles.get(
+            priority, ("#475569", "#F1F5F9")
+        )
+
         cells = ""
+
         for v in row:
             v = int(v)
-            a = 0.0 if v == 0 else 0.12 + 0.78 * v / peak
-            fg = "#fff" if a > 0.5 else "#172B4D"
-            cells += f'<td class="mx-cell" style="background:rgba(12,102,228,{a:.2f});color:{fg}">{v}</td>'
-        body += f'<tr><td class="mx-key">{idx}</td>{cells}</tr>'
+
+            # Consistent blue heatmap intensity
+            intensity = 0 if v == 0 else 0.10 + 0.78 * (v / peak)
+
+            background = (
+                "rgba(37, 99, 235, 0.035)"
+                if v == 0
+                else f"rgba(37, 99, 235, {intensity:.3f})"
+            )
+
+            foreground = "#64748B" if v == 0 else (
+                "#FFFFFF" if intensity >= 0.48 else "#172B4D"
+            )
+
+            weight = "500" if v == 0 else "650"
+
+            cells += (
+                f'<td class="mx-cell" '
+                f'style="background:{background};'
+                f'color:{foreground};font-weight:{weight}">'
+                f'<span class="mx-value">{v}</span>'
+                f'</td>'
+            )
+
+        body += (
+            f'<tr>'
+            f'<td class="mx-key">'
+            f'<span class="mx-priority" '
+            f'style="color:{badge_color};background:{badge_bg};">'
+            f'{escape(priority)}'
+            f'</span>'
+            f'</td>'
+            f'{cells}'
+            f'</tr>'
+        )
+
     st.markdown(
-        f'<div class="tbl-wrap"><table class="tbl"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>',
+        f"""
+        <div class="mx-wrap">
+            <table class="mx-table">
+                <thead>
+                    <tr>{head}</tr>
+                </thead>
+                <tbody>
+                    {body}
+                </tbody>
+            </table>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -598,7 +991,7 @@ with st.sidebar:
     st.markdown("---")
     page = st.radio(
         "Navigate",
-        ["📊 Dashboard", "🎫 All Tickets", "➕ New Ticket", "✏️ Update Ticket"],
+        ["📊 Dashboard", "🎫 All Tickets", "📈 AI Analytics", "➕ New Ticket", "✏️ Update Ticket"],
         label_visibility="collapsed",
         format_func=lambda x: NAV_LABELS[x],
     )
@@ -690,7 +1083,8 @@ if page == "📊 Dashboard":
 
     st.markdown("---")
     st.markdown('<div class="section-header">Recent incidents</div>', unsafe_allow_html=True)
-    recent = df.head(8)
+    recent_limit = paginate("recent", len(df), RECENT_STEP)
+    recent = df.head(recent_limit)
     for _, row in recent.iterrows():
         icon = CATEGORY_ICONS.get(row["category"], "🔧")
         st.markdown(f"""
@@ -715,6 +1109,7 @@ if page == "📊 Dashboard":
             </div>
         </div>
         """, unsafe_allow_html=True)
+    more_controls("recent", recent_limit, len(df), RECENT_STEP)
 
     st.markdown("---")
     st.markdown('<div class="section-header">Priority × status matrix</div>', unsafe_allow_html=True)
@@ -728,6 +1123,10 @@ if page == "📊 Dashboard":
 # ════════════════════════════════════════════════════════════════════════════
 # PAGE: All Tickets
 # ════════════════════════════════════════════════════════════════════════════
+elif page == "📈 AI Analytics":
+    render_analytics_page()
+
+
 elif page == "🎫 All Tickets":
     page_header("All Tickets", "Browse, filter and inspect every incident ticket")
 
@@ -764,14 +1163,19 @@ elif page == "🎫 All Tickets":
     else:
         view_mode = st.radio("View", ["Cards", "Table"], horizontal=True)
 
+        # Show a page at a time; the count resets whenever a filter changes.
+        shown = paginate("tickets", len(tickets), PAGE_SIZE,
+                         sig=(f_status, f_priority, f_category, f_search))
+        visible = tickets[:shown]
+
         if view_mode == "Table":
             display_cols = ["ticket_id", "title", "category", "priority", "status", "assignee", "affected_server", "created_at"]
-            df_view = pd.DataFrame(tickets)[display_cols].copy()
+            df_view = pd.DataFrame(visible)[display_cols].copy()
             df_view["created_at"] = df_view["created_at"].apply(fmt_dt)
             df_view.columns = ["ID", "Title", "Category", "Priority", "Status", "Assignee", "Server", "Created"]
             ticket_table(df_view)
         else:
-            for t in tickets:
+            for t in visible:
                 icon = CATEGORY_ICONS.get(t["category"], "🔧")
                 with st.expander(f"{t['ticket_id']} — {t['title']}", expanded=False):
                     st.markdown(
@@ -793,6 +1197,8 @@ elif page == "🎫 All Tickets":
 
                     if t.get("resolution_notes"):
                         st.success(f"**Resolution:** {t['resolution_notes']}")
+
+        more_controls("tickets", shown, len(tickets), PAGE_SIZE)
 
 
 # ════════════════════════════════════════════════════════════════════════════

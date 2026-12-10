@@ -1,0 +1,1346 @@
+[
+  {
+    "id": "factual-01",
+    "group": "factual",
+    "prompt": "Look up ticket INC-1029 and report its status and priority.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "ticket_id": "INC-1029"
+      }
+    }
+  },
+  {
+    "id": "trend-01",
+    "group": "trend",
+    "prompt": "Summarize monthly ticket volume using the available data.",
+    "ground_truth": {
+      "expected_numbers": [
+        27,
+        25,
+        28,
+        28
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-01",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1029: Password reset emails not delivered",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1101",
+        "INC-1048",
+        "INC-1103",
+        "INC-1039",
+        "INC-1102",
+        "INC-1031",
+        "INC-1056",
+        "INC-1055",
+        "INC-1097",
+        "INC-1098",
+        "INC-1032",
+        "INC-1006",
+        "INC-1100",
+        "INC-1037",
+        "INC-1008",
+        "INC-1045",
+        "INC-1054",
+        "INC-1007",
+        "INC-1099",
+        "INC-1053",
+        "INC-1104",
+        "INC-1040",
+        "INC-1038",
+        "INC-1046",
+        "INC-1047",
+        "INC-1030",
+        "INC-1005"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1029",
+        "query": "Password reset emails not delivered Application Medium"
+      }
+    }
+  },
+  {
+    "id": "recommendations-01",
+    "group": "recommendations",
+    "prompt": "Recommend evidence-based next steps for the largest unresolved queue.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-02",
+    "group": "factual",
+    "prompt": "Look up ticket INC-1036 and report its status and priority.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "ticket_id": "INC-1036"
+      }
+    }
+  },
+  {
+    "id": "trend-02",
+    "group": "trend",
+    "prompt": "Compare resolved and unresolved ticket counts.",
+    "ground_truth": {
+      "expected_numbers": [
+        70,
+        38
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "resolved": 70,
+        "unresolved": 38
+      }
+    }
+  },
+  {
+    "id": "retrieval-02",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1036: Unexpected outbound traffic flagged by inspection",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1074",
+        "INC-1033",
+        "INC-1034",
+        "INC-1106",
+        "INC-1108",
+        "INC-1107",
+        "INC-1076",
+        "INC-1035",
+        "INC-1075",
+        "INC-1073",
+        "INC-1105"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1036",
+        "query": "Unexpected outbound traffic flagged by inspection Security High"
+      }
+    }
+  },
+  {
+    "id": "recommendations-02",
+    "group": "recommendations",
+    "prompt": "What should an operations lead review based on current ticket status counts?",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-03",
+    "group": "factual",
+    "prompt": "Look up ticket INC-1094 and report its status and priority.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "ticket_id": "INC-1094"
+      }
+    }
+  },
+  {
+    "id": "trend-03",
+    "group": "trend",
+    "prompt": "Describe ticket volume by priority, noting the largest group.",
+    "ground_truth": {
+      "expected_numbers": [
+        16,
+        44,
+        8,
+        40
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "priority_counts": {
+          "Critical": 16,
+          "High": 44,
+          "Low": 8,
+          "Medium": 40
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-03",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1094: Long-running query blocking writes for hours",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1001",
+        "INC-1003",
+        "INC-1002",
+        "INC-1096",
+        "INC-1042",
+        "INC-1093",
+        "INC-1072",
+        "INC-1095",
+        "INC-1044",
+        "INC-1004",
+        "INC-1071",
+        "INC-1069",
+        "INC-1041",
+        "INC-1070",
+        "INC-1043"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1094",
+        "query": "Long-running query blocking writes for hours Database High"
+      }
+    }
+  },
+  {
+    "id": "recommendations-03",
+    "group": "recommendations",
+    "prompt": "Recommend how to prioritize the unresolved critical ticket queue.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-04",
+    "group": "factual",
+    "prompt": "Look up ticket INC-1101 and report its status and priority.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "ticket_id": "INC-1101"
+      }
+    }
+  },
+  {
+    "id": "trend-04",
+    "group": "trend",
+    "prompt": "Describe ticket volume by status, noting the largest group.",
+    "ground_truth": {
+      "expected_numbers": [
+        34,
+        29,
+        9,
+        36
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "status_counts": {
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9,
+          "Resolved": 36
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-04",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1101: Internal wiki search returning outdated results",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1029",
+        "INC-1048",
+        "INC-1103",
+        "INC-1039",
+        "INC-1102",
+        "INC-1031",
+        "INC-1056",
+        "INC-1055",
+        "INC-1097",
+        "INC-1098",
+        "INC-1032",
+        "INC-1006",
+        "INC-1100",
+        "INC-1037",
+        "INC-1008",
+        "INC-1045",
+        "INC-1054",
+        "INC-1007",
+        "INC-1099",
+        "INC-1053",
+        "INC-1104",
+        "INC-1040",
+        "INC-1038",
+        "INC-1046",
+        "INC-1047",
+        "INC-1030",
+        "INC-1005"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1101",
+        "query": "Internal wiki search returning outdated results Application Low"
+      }
+    }
+  },
+  {
+    "id": "recommendations-04",
+    "group": "recommendations",
+    "prompt": "What operational follow-up is supported by current assignee workload?",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-05",
+    "group": "factual",
+    "prompt": "Look up ticket INC-1001 and report its status and priority.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "ticket_id": "INC-1001"
+      }
+    }
+  },
+  {
+    "id": "trend-05",
+    "group": "trend",
+    "prompt": "Describe ticket volume by category, noting the largest group.",
+    "ground_truth": {
+      "expected_numbers": [
+        28,
+        16,
+        24,
+        8,
+        8,
+        12,
+        12
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "category_counts": {
+          "Application": 28,
+          "Database": 16,
+          "Infrastructure": 24,
+          "Network": 8,
+          "Other": 8,
+          "Performance": 12,
+          "Security": 12
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-05",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1001: Database connection pool exhausted",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1094",
+        "INC-1003",
+        "INC-1002",
+        "INC-1096",
+        "INC-1042",
+        "INC-1093",
+        "INC-1072",
+        "INC-1095",
+        "INC-1044",
+        "INC-1004",
+        "INC-1071",
+        "INC-1069",
+        "INC-1041",
+        "INC-1070",
+        "INC-1043"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1001",
+        "query": "Database connection pool exhausted Database Critical"
+      }
+    }
+  },
+  {
+    "id": "recommendations-05",
+    "group": "recommendations",
+    "prompt": "Suggest a cautious way to investigate the observed monthly trend.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-06",
+    "group": "factual",
+    "prompt": "Look up ticket INC-1048 and report its status and priority.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "ticket_id": "INC-1048"
+      }
+    }
+  },
+  {
+    "id": "trend-06",
+    "group": "trend",
+    "prompt": "Summarize the ticket workload by assignee.",
+    "ground_truth": {
+      "expected_numbers": [
+        18,
+        6,
+        11,
+        11,
+        6,
+        8,
+        17,
+        12,
+        10,
+        5,
+        4
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "assignee_workload": {
+          "Alex Turner": 18,
+          "Chris Okafor": 6,
+          "Daniel Kim": 11,
+          "Jing Wei": 11,
+          "Leila Haddad": 6,
+          "Marcus Reed": 8,
+          "Maya Rodriguez": 17,
+          "Priya Sharma": 12,
+          "Sara Iqbal": 10,
+          "Tom Nowak": 5,
+          "Unassigned": 4
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-06",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1048: Rollback of the failed release incomplete",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1029",
+        "INC-1101",
+        "INC-1103",
+        "INC-1039",
+        "INC-1102",
+        "INC-1031",
+        "INC-1056",
+        "INC-1055",
+        "INC-1097",
+        "INC-1098",
+        "INC-1032",
+        "INC-1006",
+        "INC-1100",
+        "INC-1037",
+        "INC-1008",
+        "INC-1045",
+        "INC-1054",
+        "INC-1007",
+        "INC-1099",
+        "INC-1053",
+        "INC-1104",
+        "INC-1040",
+        "INC-1038",
+        "INC-1046",
+        "INC-1047",
+        "INC-1030",
+        "INC-1005"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1048",
+        "query": "Rollback of the failed release incomplete Application Medium"
+      }
+    }
+  },
+  {
+    "id": "recommendations-06",
+    "group": "recommendations",
+    "prompt": "Recommend data-quality checks based on missing ticket fields.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-07",
+    "group": "factual",
+    "prompt": "How many tickets are in the data?",
+    "ground_truth": {
+      "expected_numbers": [
+        108
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 108,
+        "filters": {}
+      }
+    }
+  },
+  {
+    "id": "trend-07",
+    "group": "trend",
+    "prompt": "Compare average resolution time by category.",
+    "ground_truth": {
+      "expected_numbers": [
+        32.08,
+        32.49,
+        31.55,
+        41.15,
+        46.14,
+        27.46,
+        31.97
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "average_resolution_hours_by_category": {
+          "Application": 32.08,
+          "Database": 32.49,
+          "Infrastructure": 31.55,
+          "Network": 41.15,
+          "Other": 46.14,
+          "Performance": 27.46,
+          "Security": 31.97
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-07",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1103: Team calendar feed stale in the staff portal",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1029",
+        "INC-1101",
+        "INC-1048",
+        "INC-1039",
+        "INC-1102",
+        "INC-1031",
+        "INC-1056",
+        "INC-1055",
+        "INC-1097",
+        "INC-1098",
+        "INC-1032",
+        "INC-1006",
+        "INC-1100",
+        "INC-1037",
+        "INC-1008",
+        "INC-1045",
+        "INC-1054",
+        "INC-1007",
+        "INC-1099",
+        "INC-1053",
+        "INC-1104",
+        "INC-1040",
+        "INC-1038",
+        "INC-1046",
+        "INC-1047",
+        "INC-1030",
+        "INC-1005"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1103",
+        "query": "Team calendar feed stale in the staff portal Application Low"
+      }
+    }
+  },
+  {
+    "id": "recommendations-07",
+    "group": "recommendations",
+    "prompt": "Suggest follow-up for categories with high ticket volume.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-08",
+    "group": "factual",
+    "prompt": "How many tickets have status Closed?",
+    "ground_truth": {
+      "expected_numbers": [
+        34
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 34,
+        "filters": {
+          "status": "Closed"
+        }
+      }
+    }
+  },
+  {
+    "id": "trend-08",
+    "group": "trend",
+    "prompt": "Summarize the date range covered by the ticket records.",
+    "ground_truth": {
+      "expected_numbers": [
+        108
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "valid_created_dates": 108
+      }
+    }
+  },
+  {
+    "id": "retrieval-08",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1003: Database connection timeouts from application tier",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1094",
+        "INC-1001",
+        "INC-1002",
+        "INC-1096",
+        "INC-1042",
+        "INC-1093",
+        "INC-1072",
+        "INC-1095",
+        "INC-1044",
+        "INC-1004",
+        "INC-1071",
+        "INC-1069",
+        "INC-1041",
+        "INC-1070",
+        "INC-1043"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1003",
+        "query": "Database connection timeouts from application tier Database Critical"
+      }
+    }
+  },
+  {
+    "id": "recommendations-08",
+    "group": "recommendations",
+    "prompt": "What should be reviewed before drawing conclusions about resolution times?",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-09",
+    "group": "factual",
+    "prompt": "How many tickets have status In Progress?",
+    "ground_truth": {
+      "expected_numbers": [
+        29
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 29,
+        "filters": {
+          "status": "In Progress"
+        }
+      }
+    }
+  },
+  {
+    "id": "trend-09",
+    "group": "trend",
+    "prompt": "Identify the observed ticket volume trend without inferring causes.",
+    "ground_truth": {
+      "expected_numbers": [
+        27,
+        25,
+        28,
+        28
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-09",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1010: Search queries slow during peak business hours",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1026",
+        "INC-1057",
+        "INC-1059",
+        "INC-1025",
+        "INC-1009",
+        "INC-1011",
+        "INC-1027",
+        "INC-1028",
+        "INC-1060",
+        "INC-1012",
+        "INC-1058"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1010",
+        "query": "Search queries slow during peak business hours Performance High"
+      }
+    }
+  },
+  {
+    "id": "recommendations-09",
+    "group": "recommendations",
+    "prompt": "Recommend next steps without assuming causes for ticket volume changes.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-10",
+    "group": "factual",
+    "prompt": "How many tickets have status Open?",
+    "ground_truth": {
+      "expected_numbers": [
+        9
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 9,
+        "filters": {
+          "status": "Open"
+        }
+      }
+    }
+  },
+  {
+    "id": "trend-10",
+    "group": "trend",
+    "prompt": "Describe recorded resolution times and note missing data.",
+    "ground_truth": {
+      "expected_numbers": [
+        32.08,
+        32.49,
+        31.55,
+        41.15,
+        46.14,
+        27.46,
+        31.97
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "average_resolution_hours_by_category": {
+          "Application": 32.08,
+          "Database": 32.49,
+          "Infrastructure": 31.55,
+          "Network": 41.15,
+          "Other": 46.14,
+          "Performance": 27.46,
+          "Security": 31.97
+        }
+      }
+    }
+  },
+  {
+    "id": "retrieval-10",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1026: Out of memory terminations on application hosts",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1010",
+        "INC-1057",
+        "INC-1059",
+        "INC-1025",
+        "INC-1009",
+        "INC-1011",
+        "INC-1027",
+        "INC-1028",
+        "INC-1060",
+        "INC-1012",
+        "INC-1058"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1026",
+        "query": "Out of memory terminations on application hosts Performance High"
+      }
+    }
+  },
+  {
+    "id": "recommendations-10",
+    "group": "recommendations",
+    "prompt": "How should the team monitor unresolved tickets using available fields?",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-11",
+    "group": "factual",
+    "prompt": "How many tickets have status Resolved?",
+    "ground_truth": {
+      "expected_numbers": [
+        36
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 36,
+        "filters": {
+          "status": "Resolved"
+        }
+      }
+    }
+  },
+  {
+    "id": "trend-11",
+    "group": "trend",
+    "prompt": "Summarize ticket volume and data coverage limitations.",
+    "ground_truth": {
+      "expected_numbers": [
+        108
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "missing_created_at": 0
+      }
+    }
+  },
+  {
+    "id": "retrieval-11",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1019: Hardware failure suspected on legacy host",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1065",
+        "INC-1068",
+        "INC-1077",
+        "INC-1080",
+        "INC-1088",
+        "INC-1086",
+        "INC-1017",
+        "INC-1091",
+        "INC-1023",
+        "INC-1018",
+        "INC-1085",
+        "INC-1090",
+        "INC-1089",
+        "INC-1022",
+        "INC-1020",
+        "INC-1078",
+        "INC-1087",
+        "INC-1066",
+        "INC-1067",
+        "INC-1092",
+        "INC-1021",
+        "INC-1024",
+        "INC-1079"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1019",
+        "query": "Hardware failure suspected on legacy host Infrastructure Critical"
+      }
+    }
+  },
+  {
+    "id": "recommendations-11",
+    "group": "recommendations",
+    "prompt": "Suggest how to review repeat incidents using the available ticket data.",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-12",
+    "group": "factual",
+    "prompt": "How many tickets have priority Critical?",
+    "ground_truth": {
+      "expected_numbers": [
+        16
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 16,
+        "filters": {
+          "priority": "Critical"
+        }
+      }
+    }
+  },
+  {
+    "id": "trend-12",
+    "group": "trend",
+    "prompt": "Compare the monthly counts in the first and last observed months.",
+    "ground_truth": {
+      "expected_numbers": [
+        27,
+        28
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "first_month": 27,
+        "last_month": 28
+      }
+    }
+  },
+  {
+    "id": "retrieval-12",
+    "group": "retrieval",
+    "prompt": "Find similar past incidents for ticket INC-1065: Storage I/O latency degraded on the SAN",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [
+        "INC-1019",
+        "INC-1068",
+        "INC-1077",
+        "INC-1080",
+        "INC-1088",
+        "INC-1086",
+        "INC-1017",
+        "INC-1091",
+        "INC-1023",
+        "INC-1018",
+        "INC-1085",
+        "INC-1090",
+        "INC-1089",
+        "INC-1022",
+        "INC-1020",
+        "INC-1078",
+        "INC-1087",
+        "INC-1066",
+        "INC-1067",
+        "INC-1092",
+        "INC-1021",
+        "INC-1024",
+        "INC-1079"
+      ],
+      "context": {
+        "seed_ticket_id": "INC-1065",
+        "query": "Storage I/O latency degraded on the SAN Infrastructure High"
+      }
+    }
+  },
+  {
+    "id": "recommendations-12",
+    "group": "recommendations",
+    "prompt": "What operational questions remain unanswered by this dataset?",
+    "ground_truth": {
+      "expected_numbers": [],
+      "relevant_ticket_ids": [],
+      "context": {
+        "row_count": 108,
+        "status_counts": {
+          "Resolved": 36,
+          "Closed": 34,
+          "In Progress": 29,
+          "Open": 9
+        },
+        "priority_counts": {
+          "High": 44,
+          "Medium": 40,
+          "Critical": 16,
+          "Low": 8
+        },
+        "category_counts": {
+          "Application": 28,
+          "Infrastructure": 24,
+          "Database": 16,
+          "Security": 12,
+          "Performance": 12,
+          "Network": 8,
+          "Other": 8
+        },
+        "monthly_counts": {
+          "2026-07": 27,
+          "2026-08": 25,
+          "2026-09": 28,
+          "2026-10": 28
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-13",
+    "group": "factual",
+    "prompt": "How many tickets have priority High?",
+    "ground_truth": {
+      "expected_numbers": [
+        44
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 44,
+        "filters": {
+          "priority": "High"
+        }
+      }
+    }
+  },
+  {
+    "id": "factual-14",
+    "group": "factual",
+    "prompt": "How many tickets have priority Low?",
+    "ground_truth": {
+      "expected_numbers": [
+        8
+      ],
+      "relevant_ticket_ids": [],
+      "context": {
+        "expected_count": 8,
+        "filters": {
+          "priority": "Low"
+        }
+      }
+    }
+  }
+]

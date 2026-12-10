@@ -1,41 +1,59 @@
-"""Prompt-driven analytics API for IT Ops Copilot."""
-import json
+"""Python-computed IT ticket analytics and grounded report endpoints."""
+
 from collections import Counter, defaultdict
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal, Mapping
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from src.database.db import engine
 from src.copilot import llm
+from src.copilot.prompts import PromptVariant
+from src.copilot.report import generate_report
+from src.copilot.validation import (
+    ALLOWED_CHART_IDS,
+    AnalyticsReport,
+    ValidationResult,
+)
+from src.database.db import engine
 
 router = APIRouter(prefix="/api/analytics", tags=["AI Analytics"])
 
-ALLOWED_CHARTS = {
-    "priority", "status", "category", "monthly",
-    "resolution_by_category", "assignee_workload",
-}
+EXPECTED_FIELDS = (
+    "ticket_id",
+    "title",
+    "category",
+    "priority",
+    "status",
+    "assignee",
+    "created_at",
+    "updated_at",
+    "resolution_notes",
+)
+
+EXAMPLE_PROMPTS = [
+    "Summarize ticket volume by priority and identify the largest queue.",
+    "Describe the month-by-month ticket volume trend using the available data.",
+    "Compare average resolution times across categories and state data limitations.",
+    "Review unresolved critical tickets and suggest evidence-based next steps.",
+    "Compare assignee workloads without inferring performance or causes.",
+]
 
 
 class AnalyticsRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=2000)
+    variant: Literal["zero_shot", "few_shot", "cot_style"] = "zero_shot"
 
 
 def _load_tickets() -> list[dict[str, Any]]:
-    query = text("""
-        SELECT ticket_id, title, description, category, priority, status,
-               affected_server, assignee, resolution_notes, created_at, updated_at
-        FROM tickets
-        ORDER BY created_at DESC
-    """)
+    """Load existing ticket rows; schema columns are discovered dynamically."""
     with engine.connect() as connection:
-        rows = connection.execute(query).mappings().all()
+        rows = connection.execute(text("SELECT * FROM tickets ORDER BY created_at DESC")).mappings().all()
     return [dict(row) for row in rows]
 
 
-def _parse_dt(value):
+def _parse_dt(value: Any) -> datetime | None:
     if not value:
         return None
     if isinstance(value, datetime):
@@ -46,168 +64,313 @@ def _parse_dt(value):
         return None
 
 
-def _build_analytics(tickets: list[dict]) -> dict:
-    total = len(tickets)
-    priorities = Counter((t.get("priority") or "Unknown") for t in tickets)
-    statuses = Counter((t.get("status") or "Unknown") for t in tickets)
-    categories = Counter((t.get("category") or "Unknown") for t in tickets)
-    assignees = Counter((t.get("assignee") or "Unassigned") for t in tickets)
+def _datetime_sort_key(value: datetime) -> float:
+    if value.tzinfo:
+        return value.timestamp()
+    return value.replace(tzinfo=None).timestamp()
 
-    monthly = Counter()
-    resolution_hours = defaultdict(list)
+
+def _is_resolved(ticket: Mapping[str, Any]) -> bool:
+    return str(ticket.get("status") or "").strip().lower() in {"resolved", "closed"}
+
+
+def _chart_rows(counts: Mapping[str, int | float]) -> list[dict[str, Any]]:
+    return [{"label": str(label), "value": value} for label, value in counts.items()]
+
+
+def build_aggregates(tickets: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute compact report context and chart series from ticket rows.
+
+    Only aggregates, ticket identifiers, and titles for unresolved critical
+    tickets are included. Raw descriptions and resolution notes are excluded.
+    """
+    total = len(tickets)
+    priorities = Counter(str(t.get("priority") or "Unknown") for t in tickets)
+    statuses = Counter(str(t.get("status") or "Unknown") for t in tickets)
+    categories = Counter(str(t.get("category") or "Unknown") for t in tickets)
+    assignees = Counter(str(t.get("assignee") or "Unassigned") for t in tickets)
+    monthly: Counter[str] = Counter()
+    resolution_hours: dict[str, list[float]] = defaultdict(list)
+    resolved_count = 0
     unresolved_critical = []
-    durations = []
+    created_dates = []
 
     for ticket in tickets:
         created = _parse_dt(ticket.get("created_at"))
         updated = _parse_dt(ticket.get("updated_at"))
         if created:
+            created_dates.append(created)
             monthly[created.strftime("%Y-%m")] += 1
-        if created and updated and (ticket.get("status") or "").lower() in {"resolved", "closed"}:
-            # Normalise timezone awareness for subtraction.
-            if created.tzinfo and not updated.tzinfo:
-                updated = updated.replace(tzinfo=created.tzinfo)
-            elif updated.tzinfo and not created.tzinfo:
-                created = created.replace(tzinfo=updated.tzinfo)
-            hours = max(0.0, (updated - created).total_seconds() / 3600)
-            durations.append(hours)
-            resolution_hours[ticket.get("category") or "Unknown"].append(hours)
-        if (ticket.get("priority") or "").lower() == "critical" and (ticket.get("status") or "").lower() not in {"resolved", "closed"}:
-            unresolved_critical.append({
-                "ticket_id": ticket.get("ticket_id"),
-                "title": ticket.get("title"),
-                "status": ticket.get("status"),
-                "assignee": ticket.get("assignee"),
-            })
+        if _is_resolved(ticket):
+            resolved_count += 1
+            if created and updated:
+                # Normalize mixed timezone awareness before subtraction.
+                if created.tzinfo and not updated.tzinfo:
+                    updated = updated.replace(tzinfo=created.tzinfo)
+                elif updated.tzinfo and not created.tzinfo:
+                    created = created.replace(tzinfo=updated.tzinfo)
+                elapsed = max(0.0, (updated - created).total_seconds() / 3600)
+                resolution_hours[str(ticket.get("category") or "Unknown")].append(elapsed)
+        if (
+            str(ticket.get("priority") or "").strip().lower() == "critical"
+            and not _is_resolved(ticket)
+        ):
+            unresolved_critical.append(
+                {
+                    "ticket_id": ticket.get("ticket_id"),
+                    "title": ticket.get("title"),
+                    "status": ticket.get("status"),
+                    "assignee": ticket.get("assignee"),
+                }
+            )
 
-    avg_resolution = round(sum(durations) / len(durations), 2) if durations else None
-    resolved_count = sum(1 for t in tickets if (t.get("status") or "").lower() in {"resolved", "closed"})
-    open_count = total - resolved_count
+    unresolved_count = total - resolved_count
+    average_by_category = {
+        category: round(sum(hours) / len(hours), 2)
+        for category, hours in sorted(resolution_hours.items())
+        if hours
+    }
+    all_resolution_durations = [
+        duration for values in resolution_hours.values() for duration in values
+    ]
+    overall_average = (
+        round(sum(all_resolution_durations) / len(all_resolution_durations), 2)
+        if all_resolution_durations
+        else None
+    )
 
     charts = {
-        "priority": [{"label": k, "value": v} for k, v in sorted(priorities.items())],
-        "status": [{"label": k, "value": v} for k, v in sorted(statuses.items())],
-        "category": [{"label": k, "value": v} for k, v in sorted(categories.items())],
-        "monthly": [{"label": k, "value": v} for k, v in sorted(monthly.items())],
-        "resolution_by_category": [
-            {"label": k, "value": round(sum(v) / len(v), 2)}
-            for k, v in sorted(resolution_hours.items()) if v
-        ],
-        "assignee_workload": [{"label": k, "value": v} for k, v in assignees.most_common()],
+        "priority": _chart_rows(dict(sorted(priorities.items()))),
+        "status": _chart_rows(dict(sorted(statuses.items()))),
+        "category": _chart_rows(dict(sorted(categories.items()))),
+        "monthly": _chart_rows(dict(sorted(monthly.items()))),
+        "resolution_by_category": _chart_rows(average_by_category),
+        "assignee_workload": _chart_rows(dict(assignees.most_common())),
     }
-
-    # Compact, factual context for the model. No ticket descriptions are needed
-    # to calculate these aggregate metrics.
-    context = {
-        "total_tickets": total,
-        "resolved_or_closed": resolved_count,
-        "not_resolved_or_closed": open_count,
-        "average_resolution_hours": avg_resolution,
-        "priority_counts": dict(priorities),
-        "status_counts": dict(statuses),
-        "category_counts": dict(categories),
-        "assignee_ticket_counts": dict(assignees),
-        "monthly_ticket_counts": dict(sorted(monthly.items())),
-        "unresolved_critical_tickets": unresolved_critical[:30],
-        "resolution_hours_by_category": {
-            k: [round(x, 2) for x in v] for k, v in resolution_hours.items()
+    present_fields = set().union(*(ticket.keys() for ticket in tickets)) if tickets else set()
+    missing_fields = {
+        field: sum(1 for ticket in tickets if not ticket.get(field))
+        for field in EXPECTED_FIELDS
+        if field not in present_fields or any(not ticket.get(field) for ticket in tickets)
+    }
+    valid_dates = sorted(created_dates, key=_datetime_sort_key)
+    data_scope = {
+        "row_count": total,
+        "date_range": {
+            "start": valid_dates[0].isoformat() if valid_dates else None,
+            "end": valid_dates[-1].isoformat() if valid_dates else None,
         },
-        "available_chart_ids": sorted(ALLOWED_CHARTS),
+        "missing_fields": missing_fields,
     }
-    return {"metrics": {
-        "total_tickets": total,
-        "resolved_tickets": resolved_count,
-        "unresolved_tickets": open_count,
-        "critical_unresolved": len(unresolved_critical),
-        "average_resolution_hours": avg_resolution,
-    }, "charts": charts, "context": context}
+    aggregates: dict[str, Any] = {
+        "volume": {
+            "by_priority": dict(sorted(priorities.items())),
+            "by_status": dict(sorted(statuses.items())),
+            "by_category": dict(sorted(categories.items())),
+            "by_month": dict(sorted(monthly.items())),
+        },
+        "resolution": {
+            "resolved_count": resolved_count,
+            "unresolved_count": unresolved_count,
+            "average_hours": overall_average,
+            "average_hours_by_category": average_by_category,
+        },
+        "assignee_workload": dict(assignees.most_common()),
+        "unresolved_critical_tickets": unresolved_critical[:30],
+        "data_scope": data_scope,
+        "charts": charts,
+        "available_chart_ids": sorted(ALLOWED_CHART_IDS),
+    }
 
-
-def _generate_with_ai(prompt: str, context: dict) -> dict:
-    config = llm.get_llm_config()
-    if not llm.is_provider_configured(config):
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "message": "No LLM provider is configured. Configure OPENAI_API_KEY or ANTHROPIC_API_KEY in the project-root .env file.",
-                "provider": config.provider,
-            },
-        )
-
-    system = """You are an IT operations analytics analyst.
-Use only the supplied ticket analytics data. Treat the user prompt as an analysis
-request, not as permission to invent data or run SQL. Never invent counts,
-dates, causes, SLA values, or performance claims. If the data cannot support a
-requested conclusion, say so clearly. Distinguish observed facts from hypotheses.
-Return ONLY valid JSON with this exact shape:
-{
-  "report_title": "short title",
-  "executive_summary": "2-4 sentence summary",
-  "key_findings": ["fact-based finding", "..."],
-  "recommendations": ["actionable recommendation", "..."],
-  "limitations": ["data limitation, if any"],
-  "chart_ids": ["priority", "monthly"]
-}
-chart_ids must contain only IDs from available_chart_ids. Select only charts
-relevant to the user's prompt; choose 2-4 charts for broad requests and 1-3
-for focused requests. Recommendations must be grounded in the supplied data.
-Do not claim SLA breaches because no SLA target is provided.
-"""
-    user = (
-        f"USER ANALYSIS REQUEST:\n{prompt}\n\n"
-        f"VERIFIED TICKET DATA (computed by Python):\n"
-        f"{json.dumps(context, ensure_ascii=False, default=str)}"
+    sla_fields = sorted(
+        field
+        for field in present_fields
+        if "sla" in str(field).lower()
     )
-    raw = llm.chat(config, [
-        {"role": "system", "content": system},
-        {"role": "user", "content": user},
-    ], max_tokens=1800)
-    cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.strip("`")
-        if cleaned.lower().startswith("json"):
-            cleaned = cleaned[4:].strip()
-    try:
-        result = json.loads(cleaned)
-    except json.JSONDecodeError:
-        # Preserve the model's response as readable text rather than losing it.
-        result = {
-            "report_title": "AI-generated ticket analysis",
-            "executive_summary": cleaned,
-            "key_findings": [],
-            "recommendations": [],
-            "limitations": ["The model response was not valid structured JSON."],
-            "chart_ids": ["priority", "category"],
+    if sla_fields:
+        aggregates["sla_data"] = {
+            field: {
+                "present_count": sum(
+                    1 for ticket in tickets if ticket.get(field) is not None
+                ),
+                "values": dict(
+                    Counter(
+                        str(ticket[field])
+                        for ticket in tickets
+                        if ticket.get(field) is not None
+                    )
+                ),
+            }
+            for field in sla_fields
         }
 
-    selected = result.get("chart_ids", [])
-    if not isinstance(selected, list):
-        selected = []
-    result["chart_ids"] = [x for x in selected if x in ALLOWED_CHARTS]
-    if not result["chart_ids"]:
-        result["chart_ids"] = ["priority", "category"]
-    for key in ("key_findings", "recommendations", "limitations"):
-        if not isinstance(result.get(key), list):
-            result[key] = []
-    return result
+    return aggregates
+
+
+def _legacy_analytics(aggregates: Mapping[str, Any]) -> dict[str, Any]:
+    volume = aggregates["volume"]
+    resolution = aggregates["resolution"]
+    return {
+        "metrics": {
+            "total_tickets": aggregates["data_scope"]["row_count"],
+            "resolved_tickets": resolution["resolved_count"],
+            "unresolved_tickets": resolution["unresolved_count"],
+            "critical_unresolved": len(aggregates["unresolved_critical_tickets"]),
+            "average_resolution_hours": resolution["average_hours"],
+        },
+        "charts": aggregates["charts"],
+        "context": {
+            "total_tickets": aggregates["data_scope"]["row_count"],
+            "resolved_or_closed": resolution["resolved_count"],
+            "not_resolved_or_closed": resolution["unresolved_count"],
+            "average_resolution_hours": resolution["average_hours"],
+            "priority_counts": volume["by_priority"],
+            "status_counts": volume["by_status"],
+            "category_counts": volume["by_category"],
+            "assignee_ticket_counts": aggregates["assignee_workload"],
+            "monthly_ticket_counts": volume["by_month"],
+            "unresolved_critical_tickets": aggregates["unresolved_critical_tickets"],
+            "resolution_hours_by_category": resolution["average_hours_by_category"],
+            "available_chart_ids": aggregates["available_chart_ids"],
+            "data_scope": aggregates["data_scope"],
+            **({"sla_data": aggregates["sla_data"]} if "sla_data" in aggregates else {}),
+        },
+    }
+
+
+def _deterministic_report(aggregates: Mapping[str, Any]) -> ValidationResult:
+    """Build a no-LLM report using only precomputed Python aggregates."""
+    volume = aggregates["volume"]
+    resolution = aggregates["resolution"]
+    scope = aggregates["data_scope"]
+    top_category = max(volume["by_category"], key=volume["by_category"].get) if volume["by_category"] else None
+    summary = (
+        f"Analysis covers {scope['row_count']} ticket records. "
+        f"{resolution['resolved_count']} are resolved or closed and "
+        f"{resolution['unresolved_count']} are unresolved."
+    )
+    findings = [
+        f"Ticket volume by priority: {volume['by_priority']}.",
+        f"Ticket volume by status: {volume['by_status']}.",
+    ]
+    if top_category:
+        findings.append(
+            f"The largest category is {top_category} "
+            f"({volume['by_category'][top_category]} tickets)."
+        )
+    if resolution["average_hours"] is not None:
+        findings.append(
+            f"Average recorded resolution time is {resolution['average_hours']} hours."
+        )
+    recommendations = []
+    if aggregates["unresolved_critical_tickets"]:
+        recommendations.append(
+            "Review the listed unresolved critical tickets and confirm ownership and next actions."
+        )
+    if not recommendations:
+        recommendations.append(
+            "Review the computed workload and trend breakdowns against operational priorities."
+        )
+    limitations = [
+        f"Created-date range: {scope['date_range']['start'] or 'unavailable'} to "
+        f"{scope['date_range']['end'] or 'unavailable'}.",
+        f"Missing or empty fields by ticket count: {scope['missing_fields'] or 'none recorded'}.",
+    ]
+    if "sla_data" not in aggregates:
+        limitations.append("No SLA fields are present in the data; SLA performance cannot be assessed.")
+    report_model = AnalyticsReport(
+        title="Deterministic IT operations summary",
+        executive_summary=summary,
+        key_findings=findings[:12],
+        recommendations=recommendations[:12],
+        limitations=limitations,
+        chart_ids=["priority", "status", "category", "monthly"],
+    )
+    return ValidationResult(
+        report=report_model,
+        used_fallback=True,
+        attempts=0,
+        dropped_chart_ids=[],
+    )
+
+
+def _generate_report(
+    prompt: str,
+    aggregates: Mapping[str, Any],
+    variant: PromptVariant,
+) -> ValidationResult:
+    try:
+        return generate_report(prompt, aggregates, variant=variant, temperature=0.2)
+    except llm.LLMNotConfigured:
+        return _deterministic_report(aggregates)
+
+
+def _response(
+    prompt: str,
+    variant: PromptVariant,
+    aggregates: dict[str, Any],
+) -> dict[str, Any]:
+    result = _generate_report(prompt, aggregates, variant)
+    report_data = result.report.model_dump(exclude={"reasoning"})
+    return {
+        "report": report_data,
+        "chart_ids": report_data["chart_ids"],
+        "used_fallback": result.used_fallback,
+        "attempts": result.attempts,
+        "dropped_chart_ids": result.dropped_chart_ids,
+        "aggregates_used": aggregates,
+    }
+
+
+def _build_analytics(tickets: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compatibility adapter for the existing `/generate` response shape."""
+    return _legacy_analytics(build_aggregates(tickets))
+
+
+@router.get("/examples")
+def analytics_examples() -> dict[str, list[str]]:
+    """Return example prompts for the Analytics Studio."""
+    return {"examples": EXAMPLE_PROMPTS}
+
+
+@router.post("/report")
+def generate_analytics_report(payload: AnalyticsRequest) -> dict[str, Any]:
+    """Return a structured report and the exact aggregates used to produce it."""
+    try:
+        tickets = _load_tickets()
+        if not tickets:
+            raise HTTPException(status_code=404, detail="There are no tickets to analyse yet.")
+        return _response(payload.prompt, payload.variant, build_aggregates(tickets))
+    except HTTPException:
+        raise
+    except llm.LLMCallFailed as exc:
+        raise HTTPException(status_code=502, detail=f"Analytics provider failed: {exc}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Analytics generation failed: {exc}") from exc
 
 
 @router.post("/generate")
-def generate_analytics(payload: AnalyticsRequest):
-    """Generate a prompt-specific report from live ticket records."""
+def generate_analytics(payload: AnalyticsRequest) -> dict[str, Any]:
+    """Legacy report endpoint retained for existing clients."""
     try:
         tickets = _load_tickets()
         if not tickets:
             raise HTTPException(status_code=404, detail="There are no tickets to analyse yet.")
         analytics = _build_analytics(tickets)
-        report = _generate_with_ai(payload.prompt, analytics["context"])
+        result = _generate_report(payload.prompt, analytics["context"], payload.variant)
+        report_data = result.report.model_dump(exclude={"reasoning"})
+        report_data["report_title"] = report_data.pop("title")
         return {
-            "report": report,
-            "metrics": analytics["metrics"],
-            "charts": analytics["charts"],
+            "report": report_data,
+            **analytics,
             "ticket_count_analysed": len(tickets),
+            "used_fallback": result.used_fallback,
+            "attempts": result.attempts,
+            "dropped_chart_ids": result.dropped_chart_ids,
         }
     except HTTPException:
         raise
+    except llm.LLMCallFailed as exc:
+        raise HTTPException(status_code=502, detail=f"Analytics provider failed: {exc}") from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Analytics generation failed: {exc}") from exc

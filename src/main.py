@@ -4,6 +4,8 @@ from fastapi import FastAPI
 
 from src.api.agent import router as agent_router
 from src.api.analytics import router as analytics_router
+from src.api.ticket_ai import router as ticket_ai_router
+from src.api.react_agent import router as react_agent_router
 from src.api.tickets import router
 from src.copilot.llm import get_llm_config, is_provider_configured
 from src.database.db import Base, engine
@@ -24,7 +26,9 @@ app = FastAPI(
 )
 
 app.include_router(router)
+app.include_router(ticket_ai_router)
 app.include_router(agent_router)
+app.include_router(react_agent_router)
 app.include_router(analytics_router)
 
 

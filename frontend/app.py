@@ -788,6 +788,30 @@ def api_patch(ticket_id: str, data: dict):
         return None, str(e)
 
 
+def ticket_ai_post(ticket_id: str, action: str, data: dict | None = None):
+    """Call a Ticket AI endpoint without saving any ticket changes."""
+    if action == "similar":
+        url = "http://localhost:8000/api/rag/similar"
+    else:
+        url = f"{API_BASE}/{ticket_id}/{action}"
+    try:
+        response = requests.post(
+            url,
+            json=data or {},
+            timeout=60,
+        )
+        response.raise_for_status()
+        return response.json(), None
+    except requests.HTTPError as exc:
+        try:
+            detail = exc.response.json().get("detail", str(exc))
+        except (ValueError, AttributeError):
+            detail = str(exc)
+        return None, detail
+    except requests.RequestException as exc:
+        return None, str(exc)
+
+
 def fmt_dt(iso_str: str) -> str:
     try:
         return datetime.fromisoformat(iso_str).strftime("%d %b %Y, %H:%M")
@@ -1281,6 +1305,7 @@ elif page == "✏️ Update Ticket":
     ticket_options = {f"{t['ticket_id']} — {t['title']}": t for t in all_tickets}
     selected_label = st.selectbox("Select Ticket", list(ticket_options.keys()))
     selected = ticket_options[selected_label]
+    ai_ticket_key = selected["ticket_id"].replace("-", "_")
 
     st.markdown("---")
 
@@ -1294,16 +1319,126 @@ elif page == "✏️ Update Ticket":
             st.info(f"**Current resolution:** {selected['resolution_notes']}")
 
     st.markdown("---")
+    st.markdown('<div class="section-header">Ticket AI (suggestions are not saved)</div>', unsafe_allow_html=True)
+    ai_buttons = st.columns(4)
+    ai_actions = [
+        ("Summarise", "summary"),
+        ("Suggest resolution", "suggest-resolution"),
+        ("Suggest category/priority", "suggest-triage"),
+        ("Similar past tickets", "similar"),
+    ]
+    for column, (label, action) in zip(ai_buttons, ai_actions):
+        with column:
+            if st.button(label, key=f"ticket_ai_{action}_{ai_ticket_key}", use_container_width=True):
+                request_data = {}
+                if action == "similar":
+                    request_data = {
+                        "query": f"{selected['title']}\n{selected['description']}",
+                        "top_k": 5,
+                    }
+                result, error = ticket_ai_post(
+                    selected["ticket_id"],
+                    action,
+                    request_data,
+                )
+                st.session_state[f"ticket_ai_result_{action}_{ai_ticket_key}"] = result
+                st.session_state[f"ticket_ai_error_{action}_{ai_ticket_key}"] = error
+
+    for label, action in ai_actions:
+        result_key = f"ticket_ai_result_{action}_{ai_ticket_key}"
+        error_key = f"ticket_ai_error_{action}_{ai_ticket_key}"
+        result = st.session_state.get(result_key)
+        error = st.session_state.get(error_key)
+        if error:
+            st.error(f"{label}: {error}")
+        if not result:
+            continue
+        if result.get("message"):
+            st.info(result["message"])
+        for limitation in result.get("limitations", []):
+            st.caption(limitation)
+        if action == "summary" and result.get("text"):
+            st.markdown("**Ticket summary (editable):**")
+            summary_draft = st.text_area(
+                "Edit summary",
+                value=result["text"],
+                key=f"ticket_ai_summary_text_{ai_ticket_key}",
+                label_visibility="collapsed",
+            )
+            if st.button(
+                "Use summary as resolution draft",
+                key=f"ticket_ai_accept_summary_{ai_ticket_key}",
+            ):
+                st.session_state[f"ticket_resolution_notes_{ai_ticket_key}"] = summary_draft
+                st.rerun()
+        elif action == "suggest-resolution":
+            if result.get("text"):
+                st.markdown("**Suggested resolution notes (editable):**")
+                st.text_area(
+                    "Edit suggested resolution",
+                    value=result["text"],
+                    key=f"ticket_ai_resolution_text_{ai_ticket_key}",
+                    label_visibility="collapsed",
+                )
+                if st.button(
+                    "Accept into resolution notes",
+                    key=f"ticket_ai_accept_resolution_{ai_ticket_key}",
+                ):
+                    st.session_state[f"ticket_resolution_notes_{ai_ticket_key}"] = st.session_state[
+                        f"ticket_ai_resolution_text_{ai_ticket_key}"
+                    ]
+                    st.rerun()
+        elif action == "suggest-triage" and result.get("suggestion"):
+            suggestion = result["suggestion"]
+            st.markdown(
+                f"**Suggested:** {suggestion['category']} / {suggestion['priority']}  \n"
+                f"**Reason:** {suggestion['reason']}"
+            )
+            if st.button(
+                "Accept category and priority",
+                key=f"ticket_ai_accept_triage_{ai_ticket_key}",
+            ):
+                st.session_state[f"ticket_category_{ai_ticket_key}"] = suggestion["category"]
+                st.session_state[f"ticket_priority_{ai_ticket_key}"] = suggestion["priority"]
+                st.rerun()
+        if action == "similar":
+            for similar in result.get("similar_tickets", []):
+                st.markdown(
+                    f"- **{similar['ticket_id']}** — {similar['title']} "
+                    f"({similar['similarity_score']:.3f})"
+                )
+            if result.get("explanation"):
+                st.write(result["explanation"])
+        citations = result.get("citations", [])
+        if citations:
+            st.caption("Citations: " + ", ".join(citations))
+
+    st.markdown("---")
     st.markdown('<div class="section-header">Apply changes</div>', unsafe_allow_html=True)
 
     with st.form("update_ticket_form"):
         u1, u2, u3 = st.columns(3)
         with u1:
-            new_status = st.selectbox("Status", STATUSES, index=STATUSES.index(selected["status"]))
+            new_status = st.selectbox(
+                "Status",
+                STATUSES,
+                index=STATUSES.index(selected["status"]),
+                key=f"ticket_status_{ai_ticket_key}",
+            )
         with u2:
-            new_priority = st.selectbox("Priority", PRIORITIES, index=PRIORITIES.index(selected["priority"]))
+            new_priority = st.selectbox(
+                "Priority",
+                PRIORITIES,
+                index=PRIORITIES.index(selected["priority"]),
+                key=f"ticket_priority_{ai_ticket_key}",
+            )
         with u3:
-            new_category = st.selectbox("Category", CATEGORIES, index=CATEGORIES.index(selected["category"]))
+            new_category = st.selectbox(
+                "Category",
+                CATEGORIES,
+                index=CATEGORIES.index(selected["category"]),
+                key=f"ticket_category_{ai_ticket_key}",
+            )
 
         u4, u5 = st.columns(2)
         with u4:
@@ -1313,11 +1448,14 @@ elif page == "✏️ Update Ticket":
 
         new_title = st.text_input("Title", value=selected["title"])
         new_description = st.text_area("Description", value=selected["description"], height=100)
+        resolution_notes_key = f"ticket_resolution_notes_{ai_ticket_key}"
+        if resolution_notes_key not in st.session_state:
+            st.session_state[resolution_notes_key] = selected.get("resolution_notes") or ""
         new_resolution = st.text_area(
             "Resolution Notes",
-            value=selected.get("resolution_notes") or "",
             placeholder="Required when resolving a ticket",
             height=80,
+            key=resolution_notes_key,
         )
 
         update_btn = st.form_submit_button("Save changes", use_container_width=True)

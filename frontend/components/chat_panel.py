@@ -1,6 +1,6 @@
 """Right-side, independently scrolling chat drawer for IT Ops Copilot.
 
-Connected to the backend agent at POST /api/copilot/chat:
+Connected to the bounded ReAct backend agent at POST /api/agent/chat:
 - conversation history is kept for the session,
 - every reply shows its mode badge (AI-composed vs deterministic),
 - factual answers list the supporting ticket IDs,
@@ -8,11 +8,11 @@ Connected to the backend agent at POST /api/copilot/chat:
 - if the backend or the AI provider is unavailable, the error is shown
   honestly and the agent's built-in deterministic queries are used instead.
 """
+import uuid
 import requests
 import streamlit as st
 
 TICKETS_API_BASE = "http://localhost:8000/api/tickets"
-COPILOT_API_BASE = "http://localhost:8000/api/copilot"
 
 SUGGESTED_QUESTIONS = [
     "Which critical tickets remain open?",
@@ -27,11 +27,11 @@ MODE_BADGES = {
 }
 
 
-def _ask_agent(question: str, history: list):
+def _ask_agent(session_id: str, message: str):
     try:
         response = requests.post(
-            f"{COPILOT_API_BASE}/chat",
-            json={"question": question, "history": history},
+            "http://localhost:8000/api/agent/chat",
+            json={"session_id": session_id, "message": message},
             timeout=60,
         )
         response.raise_for_status()
@@ -71,12 +71,16 @@ def render_chat_panel() -> None:
     """Render a fixed drawer with a persistent header and visible close button."""
     if "agent_chat_messages" not in st.session_state:
         st.session_state.agent_chat_messages = []
+    if "agent_chat_session_id" not in st.session_state:
+        st.session_state.agent_chat_session_id = str(uuid.uuid4())
     if "agent_pending_question" not in st.session_state:
         st.session_state.agent_pending_question = None
+    if "agent_chat_clear_error" in st.session_state:
+        st.warning(st.session_state.pop("agent_chat_clear_error"))
 
     # Keep the title and close control visible at the top of the drawer.
     with st.container(key="agent_chat_header"):
-        title_col, close_col = st.columns([5, 1], vertical_alignment="center")
+        title_col, clear_col, close_col = st.columns([4, 1.5, 1], vertical_alignment="center")
         with title_col:
             st.markdown(
                 '<div class="chat-drawer-title">✦ IT Ops Copilot AI</div>'
@@ -86,6 +90,22 @@ def render_chat_panel() -> None:
         with close_col:
             if st.button("✕", key="close_agent_chat", help="Close chat panel", use_container_width=True):
                 st.session_state.show_chat_panel = False
+                st.rerun()
+        with clear_col:
+            if st.button("Clear chat", key="clear_agent_chat"):
+                try:
+                    response = requests.delete(
+                        f"http://localhost:8000/api/agent/chat/{st.session_state.agent_chat_session_id}",
+                        timeout=6,
+                    )
+                    response.raise_for_status()
+                except requests.RequestException as exc:
+                    st.session_state.agent_chat_clear_error = (
+                        f"Could not clear server-side chat memory: {exc}"
+                    )
+                st.session_state.agent_chat_messages = []
+                st.session_state.agent_chat_session_id = str(uuid.uuid4())
+                st.session_state.agent_pending_question = None
                 st.rerun()
         st.markdown('<div class="chat-drawer-divider"></div>', unsafe_allow_html=True)
 
@@ -176,6 +196,12 @@ def render_chat_panel() -> None:
                         caption += ' <span style="font-size:0.72rem;color:#6B778C"> · Sources: ' + \
                             ", ".join(message["sources"][:10]) + "</span>"
                     st.markdown(caption, unsafe_allow_html=True)
+                    if message.get("tool_calls"):
+                        with st.expander("Tools used"):
+                            for call in message["tool_calls"]:
+                                st.markdown(f"**{call.get('name', 'Tool')}**")
+                                st.caption(f"Arguments: {call.get('args', {})}")
+                                st.json(call.get("result", {}))
             else:
                 with st.chat_message("user"):
                     st.markdown(message["content"])
@@ -204,14 +230,8 @@ def render_chat_panel() -> None:
     pending = st.session_state.agent_pending_question
     if pending:
         st.session_state.agent_pending_question = None
-        history = [
-            {"role": m["role"], "content": m["content"]}
-            for m in st.session_state.agent_chat_messages
-            if m["role"] in ("user", "assistant") and m.get("content")
-        ][-12:]
-
         with st.spinner("Thinking…"):
-            data, err = _ask_agent(pending, history)
+            data, err = _ask_agent(st.session_state.agent_chat_session_id, pending)
 
         if err:
             st.session_state.agent_chat_messages.append(
@@ -221,9 +241,10 @@ def render_chat_panel() -> None:
             st.session_state.agent_chat_messages.append(
                 {
                     "role": "assistant",
-                    "content": data.get("reply", "(empty reply)"),
+                    "content": data.get("answer", "(empty reply)"),
                     "mode": data.get("mode", "fallback"),
-                    "sources": data.get("sources", []),
+                    "sources": data.get("cited_ticket_ids", []),
+                    "tool_calls": data.get("tool_calls", []),
                 }
             )
         st.rerun()
